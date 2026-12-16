@@ -1,193 +1,135 @@
 # Custom Character Tokenizer
 
-A web-based character-level tokenizer built with React and Vite. This interactive tool allows you to encode text into token sequences and decode token sequences back into text, making it perfect for understanding tokenization concepts or preprocessing text for machine learning models.
+A small, hand-written **character-level tokenizer** with an interactive web UI. Type text and see its token IDs update as you type, paste token IDs and get the text back, and browse the full 74-token vocabulary. Built with React 19 and Vite 7, with no tokenizer libraries: the whole tokenizer is one JavaScript class.
 
-## ✨ Features
+**Live demo:** [adityajollyy.github.io/Custom-Tokenizer](https://AdityaJollyy.github.io/Custom-Tokenizer/)
 
-- **Real-time Tokenization**: Instantly see your text converted to tokens as you type
-- **Bidirectional Processing**: Encode text to tokens and decode tokens back to text
-- **Character-level Tokenization**: Each character maps to a unique token ID
-- **Special Tokens**: Includes Beginning of Sequence (BOS) and End of Sequence (EOS) tokens
-- **Interactive Vocabulary Viewer**: Browse and search through the complete token vocabulary
-- **Copy to Clipboard**: Easily copy token sequences or decoded text
-- **Modern UI**: Clean, responsive interface with real-time feedback
+---
 
-## 🎯 Use Cases
+## Features
 
-- **Educational**: Learn how tokenization works in NLP
-- **Preprocessing**: Prepare text data for machine learning models
-- **Debugging**: Understand how your text gets tokenized
-- **Research**: Experiment with character-level tokenization approaches
+- **Text → tokens, live.** The token IDs, character count and token count update on every keystroke.
+- **Tokens → text, live.** Enter comma-separated IDs (for example `0,55,26,33,33,36,1`) and the decoded text appears straight away.
+- **BOS/EOS toggle.** Turn the `<BOS>` (0) and `<EOS>` (1) special tokens on or off for encoding.
+- **Quick samples.** One-click sample texts (`Hello World!`, `AI Tokenizer`, `123 Test!`, `How are you?`) and example token lists to decode.
+- **Copy buttons.** Copy the whole token list or the decoded text to the clipboard.
+- **Vocabulary browser.** A second page that lists every token with:
+  - search by character or ID
+  - a filter by type (special, lowercase, uppercase, numbers, punctuation, space)
+  - counts for each type and a colour legend
+  - click any token to copy its ID
 
-## 🚀 Quick Start
+## How it works
 
-### Prerequisites
-
-- Node.js (version 16 or higher)
-- npm or yarn package manager
-
-### Installation
-
-1. **Clone the repository**
-
-   ```bash
-   git clone <your-repo-url>
-   cd custom-tokenizer
-   ```
-
-2. **Install dependencies**
-
-   ```bash
-   npm install
-   ```
-
-   or with yarn:
-
-   ```bash
-   yarn install
-   ```
-
-3. **Start the development server**
-
-   ```bash
-   npm run dev
-   ```
-
-   or with yarn:
-
-   ```bash
-   yarn dev
-   ```
-
-4. **Open your browser**
-
-   Navigate to `http://localhost:5173` to see the tokenizer in action!
-
-## 📖 How to Use
-
-### Encoding Text to Tokens
-
-1. Enter your text in the left panel input field
-2. Watch as the text is automatically tokenized in real-time
-3. Toggle "Add Special Tokens" to include/exclude BOS and EOS tokens
-4. Click on any token to copy it to your clipboard
-5. Use the sample texts for quick testing
-
-### Decoding Tokens to Text
-
-1. Enter comma-separated token IDs in the right panel
-2. See the decoded text appear automatically
-3. Copy the decoded text with the copy button
-
-### Exploring the Vocabulary
-
-1. Click "View Full Vocabulary" to see all available tokens
-2. Search for specific characters or token IDs
-3. Filter by token type (special, letters, numbers, punctuation)
-4. View statistics about the vocabulary composition
-
-## 🏗️ Project Structure
-
-```
-custom-tokenizer/
-├── public/
-│   └── react-icon.svg          # App favicon
-├── src/
-│   ├── App.jsx                 # Main application component
-│   ├── App.css                 # Application styles
-│   ├── Tokenizer.jsx           # Core tokenizer class and component
-│   ├── Vocabulary.jsx          # Vocabulary browser component
-│   ├── main.jsx               # Application entry point
-│   └── assets/
-│       └── react.svg          # React logo
-├── index.html                  # HTML template
-├── package.json               # Dependencies and scripts
-├── vite.config.js             # Vite configuration
-├── eslint.config.js           # ESLint configuration
-└── README.md                  # This file
+```mermaid
+flowchart LR
+    A["Text<br/>Hello!"] -->|"encode()"| B["Look up each character<br/>in charToId"]
+    B --> C["Skip characters not in<br/>the vocabulary"]
+    C --> D["Wrap with BOS / EOS<br/>(optional)"]
+    D --> E["[0, 55, 26, 33, 33, 36, 5, 1]"]
+    E -->|"decode()"| F["Map IDs with idToChar,<br/>drop BOS / EOS and unknown IDs"]
+    F --> G["Hello!"]
 ```
 
-## 🔧 Available Scripts
+- **Encoding** goes through the text one character at a time and looks each one up in a fixed `charToId` map. Characters that are not in the vocabulary (accented letters, emoji, `@`, `#` and so on) are **skipped**, not replaced with an "unknown" token.
+- **Decoding** maps each ID back with `idToChar`, removes `<BOS>`/`<EOS>`, and ignores IDs outside 0–73.
+- There is no training step and no merging of characters into subwords (unlike BPE or WordPiece). One character is always one token, which makes it easy to see exactly what tokenization does.
 
-| Command           | Description                              |
-| ----------------- | ---------------------------------------- |
-| `npm run dev`     | Start development server with hot reload |
-| `npm run build`   | Build the project for production         |
-| `npm run preview` | Preview the production build locally     |
-| `npm run lint`    | Run ESLint to check code quality         |
+## Vocabulary (74 tokens)
 
-## 📚 Tokenizer Specification
+| IDs | Tokens |
+| --- | --- |
+| 0 | `<BOS>` (beginning of sequence) |
+| 1 | `<EOS>` (end of sequence) |
+| 2 | space |
+| 3–11 | `.` `,` `!` `?` `:` `;` `-` `'` `"` |
+| 12–21 | `0`–`9` |
+| 22–47 | `a`–`z` |
+| 48–73 | `A`–`Z` |
 
-### Vocabulary
+## Using the tokenizer in code
 
-The tokenizer uses a character-level approach with the following vocabulary:
-
-- **Special Tokens**: `<BOS>` (ID: 0), `<EOS>` (ID: 1)
-- **Punctuation**: Space, period, comma, exclamation, question mark, etc.
-- **Numbers**: 0-9 (IDs: 12-21)
-- **Lowercase Letters**: a-z (IDs: 22-47)
-- **Uppercase Letters**: A-Z (IDs: 48-73)
-
-**Total Vocabulary Size**: 74 tokens
-
-### API
-
-The `CustomTokenizer` class provides the following methods:
+The class lives in `src/Tokenizer.jsx` and is the file's default export.
 
 ```javascript
-// Create a new tokenizer instance
+import CustomTokenizer from './Tokenizer';
+
 const tokenizer = new CustomTokenizer();
 
-// Encode text to token IDs
-const tokens = tokenizer.encode("Hello!", (addSpecialTokens = true));
-// Returns: [0, 55, 26, 33, 33, 36, 5, 1] (with special tokens)
+tokenizer.encode('Hello!');          // [0, 55, 26, 33, 33, 36, 5, 1]
+tokenizer.encode('Hi!', false);      // [55, 30, 5]   (no BOS/EOS)
+tokenizer.encode('café');            // [0, 24, 22, 27, 1]   ("é" is skipped)
 
-// Decode token IDs to text
-const text = tokenizer.decode([55, 26, 33, 33, 36, 5]);
-// Returns: "Hello!"
+tokenizer.decode([0, 55, 26, 33, 33, 36, 1]);  // "Hello"
+tokenizer.getVocabSize();            // 74
 
-// Get vocabulary size
-const vocabSize = tokenizer.getVocabSize();
-// Returns: 74
+tokenizer.getSupportedChars();       // every supported character except BOS/EOS, sorted
+tokenizer.getTokenBreakdown('Hi 2'); // [{ char: 'H', id: 55, type: 'letter' }, ..., { char: '2', id: 14, type: 'number' }]
 
-// Get character-to-ID mapping
-const charToId = tokenizer.charToId;
-
-// Get ID-to-character mapping
-const idToChar = tokenizer.idToChar;
+tokenizer.charToId;                  // character → ID map
+tokenizer.idToChar;                  // ID → character map
 ```
 
-## 🛠️ Development
+## Tech stack
 
-### Technology Stack
+| Part | Tools |
+| --- | --- |
+| UI | React 19, plain CSS |
+| Build and dev server | Vite 7 |
+| Linting | ESLint 9 with the React Hooks and React Refresh plugins |
+| Hosting | GitHub Pages via the `gh-pages` package |
 
-- **Frontend Framework**: React 19.1.1
-- **Build Tool**: Vite 7.1.2
-- **Language**: JavaScript (ES6+)
-- **Styling**: CSS3 with CSS Grid and Flexbox
-- **Code Quality**: ESLint with React-specific rules
+## Project structure
 
-### Development Guidelines
+```text
+Custom-Tokenizer/
+├── index.html              # HTML entry point
+├── vite.config.js          # Vite config (base path /Custom-Tokenizer for GitHub Pages)
+├── eslint.config.js
+├── package.json            # Scripts, plus the GitHub Pages homepage URL
+├── public/
+│   └── react-icon.svg      # Favicon
+└── src/
+    ├── main.jsx            # Mounts <App />
+    ├── App.jsx             # Main page: encode and decode panels
+    ├── App.css             # Styles for both pages
+    ├── Tokenizer.jsx       # CustomTokenizer class (the tokenizer itself)
+    ├── Vocabulary.jsx      # Vocabulary browser page
+    ├── App_new.jsx         # Earlier layout, not used by main.jsx
+    ├── App_new.css         # Styles for App_new.jsx, not used
+    └── assets/
+        └── react.svg
+```
 
-1. **Code Style**: Follow the existing ESLint configuration
-2. **Components**: Keep components focused and reusable
-3. **State Management**: Use React hooks for state management
-4. **Styling**: Use CSS modules or styled-components for component-specific styles
+## Getting started
 
-### Building for Production
+You need Node.js and npm.
 
 ```bash
-npm run build
+git clone https://github.com/AdityaJollyy/Custom-Tokenizer.git
+cd Custom-Tokenizer
+npm install
+npm run dev
 ```
 
-This creates optimized files in the `dist/` directory ready for deployment.
+Vite serves the app under the GitHub Pages base path, so open **http://localhost:5173/Custom-Tokenizer/** (not just `localhost:5173`).
 
-## 🤝 Contributing
+### Scripts
 
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add some amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Start the dev server with hot reload |
+| `npm run build` | Build to `dist/` |
+| `npm run preview` | Serve the built `dist/` locally |
+| `npm run lint` | Run ESLint |
+| `npm run deploy` | Build, then publish `dist/` to the `gh-pages` branch |
 
-**Happy Tokenizing! 🚀**
+### Deploying your own copy
+
+`npm run deploy` publishes to GitHub Pages using the `homepage` in `package.json` and the `base` in `vite.config.js`. For a fork, change both to your own username and repo name first.
+
+## Limitations
+
+- Only the 72 characters in the table (plus BOS/EOS) are supported. Anything else is silently dropped, so `decode(encode(text))` can differ from `text`.
+- There is no `<UNK>` (unknown) or `<PAD>` token.
+- One character is one token, so token sequences are as long as the text. This is for learning and experimenting, not for training real language models.
